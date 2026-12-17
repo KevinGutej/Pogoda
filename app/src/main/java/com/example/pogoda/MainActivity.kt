@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +52,10 @@ fun CityInputScreen() {
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var isLaunching by remember { mutableStateOf(false) }
 
+    // Zad. 5 - stan sieci; obserwowany tylko, gdy ekran jest na wierzchu (potem oddzwonienie jest wyrejestrowane)
+    val networkMonitor = remember { NetworkMonitor(context.applicationContext) }
+    val isOnline by networkMonitor.isOnline.collectAsStateWithLifecycle(initialValue = true)
+
     val weatherLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -67,7 +72,7 @@ fun CityInputScreen() {
 
     fun launchWeatherScreen() {
         val trimmedCity = cityInput.trim()
-        if (trimmedCity.isEmpty() || isLaunching) return
+        if (trimmedCity.isEmpty() || isLaunching || !isOnline) return
 
         isLaunching = true
         errorMessage = null
@@ -82,57 +87,62 @@ fun CityInputScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 20.dp)
         ) {
-            Spacer(modifier = Modifier.height(24.dp))
+            if (!isOnline) {
+                OfflineBanner(text = "Brak połączenia z internetem - wyszukiwanie niedostępne")
+            }
 
-            Text(
-                text = "Aktualna pogoda",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                Spacer(modifier = Modifier.height(24.dp))
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            OutlinedTextField(
-                value = cityInput,
-                onValueChange = { newValue ->
-                    cityInput = newValue
-                    if (errorMessage != null) {
-                        errorMessage = null
-                    }
-                },
-                label = { Text("Miasto") },
-                singleLine = true,
-                isError = errorMessage != null,
-                supportingText = {
-                    if (errorMessage != null) {
-                        Text(
-                            text = errorMessage!!,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(
-                    onSearch = { launchWeatherScreen() }
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = { launchWeatherScreen() },
-                enabled = cityInput.trim().isNotEmpty() && !isLaunching,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
                 Text(
-                    text = "Sprawdź pogodę",
-                    style = MaterialTheme.typography.titleMedium
+                    text = "Aktualna pogoda",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
                 )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                OutlinedTextField(
+                    value = cityInput,
+                    onValueChange = { newValue ->
+                        cityInput = newValue
+                        if (errorMessage != null) {
+                            errorMessage = null
+                        }
+                    },
+                    label = { Text("Miasto") },
+                    singleLine = true,
+                    isError = errorMessage != null,
+                    supportingText = {
+                        if (errorMessage != null) {
+                            Text(
+                                text = errorMessage!!,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(
+                        onSearch = { launchWeatherScreen() }
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Button(
+                    onClick = { launchWeatherScreen() },
+                    enabled = cityInput.trim().isNotEmpty() && !isLaunching && isOnline,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                ) {
+                    Text(
+                        text = "Sprawdź pogodę",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
             }
         }
     }
