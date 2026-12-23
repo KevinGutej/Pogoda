@@ -23,3 +23,11 @@ Reszta to deklaracje, a nie logika:
 Najważniejsza różnica nie jest nawet w liczbie linii, tylko w tym, że zniknął cały powtarzalny kod sieciowy, który w każdej aplikacji wygląda tak samo. Teraz tylko opisuję, co chcę pobrać i jak wygląda odpowiedź, a Retrofit i kotlinx.serialization robią resztę. Dzięki `ignoreUnknownKeys` nie muszę opisywać wszystkich pól z JSON-a, tylko te, których używam.
 
 Obsługa błędów też jest prostsza: kod odpowiedzi odczytuję z wyjątku `HttpException` (404 – nie ma takiego miasta, 401 – zły klucz API), a brak internetu kończy się wyjątkiem `IOException`, tak samo jak wcześniej.
+
+
+LAB9
+<img width="611" height="955" alt="1798023903919_image" src="https://github.com/user-attachments/assets/fe2705a6-b3a4-4b02-ae08-ae1b13157bb7" />
+<img width="375" height="845" alt="1798023918944_image" src="https://github.com/user-attachments/assets/84846b5f-2f5e-4cb0-8d7d-e9fc3dda1540" />
+<img width="602" height="943" alt="1798023831280_image" src="https://github.com/user-attachments/assets/9d9da3a8-a7de-4100-8ab7-74db16350be7" />
+<img width="444" height="878" alt="1798023793307_image" src="https://github.com/user-attachments/assets/63a90bb0-ebeb-4998-9bce-14776fe4c9a2" />
+<img width="354" height="119" alt="1798023849401_image" src="https://github.com/user-attachments/assets/01d1b54d-7489-49bd-b0e9-9d379413dbb0" />
