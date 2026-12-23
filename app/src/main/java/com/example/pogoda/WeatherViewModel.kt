@@ -40,6 +40,12 @@ class WeatherViewModel(
 ) : AndroidViewModel(application) {
 
     private val cityName: String = savedStateHandle.get<String>(EXTRA_CITY_NAME).orEmpty().trim()
+
+    private val latitude: Double? = savedStateHandle.get<Double>(EXTRA_LATITUDE)
+    private val longitude: Double? = savedStateHandle.get<Double>(EXTRA_LONGITUDE)
+    private val hasCoordinates: Boolean = latitude != null && longitude != null
+    private val hasQuery: Boolean = hasCoordinates || cityName.isNotBlank()
+
     private val networkMonitor = NetworkMonitor(application)
 
     private val _state = MutableStateFlow(WeatherScreenState(isLoading = true))
@@ -70,7 +76,7 @@ class WeatherViewModel(
 
     init {
         // Wejscie na ekran - jedyne miejsce startu pierwszego zapytania. Po obrocie init sie nie powtarza.
-        if (cityName.isBlank()) {
+        if (!hasQuery) {
             _state.update { it.copy(isLoading = false, errorMessage = "Nie podano nazwy miasta.") }
         } else {
             refresh()
@@ -97,7 +103,8 @@ class WeatherViewModel(
                     isRefreshing = it.weather != null
                 )
             }
-            Log.d(TAG, "Zapytanie o pogode dla '$cityName' o ${timeFormat.format(Date())}")
+            val target = if (hasCoordinates) "wspolrzednych $latitude, $longitude" else "'$cityName'"
+            Log.d(TAG, "Zapytanie o pogode dla $target o ${timeFormat.format(Date())}")
 
             try {
                 val apiKey = BuildConfig.OPENWEATHER_API_KEY.trim()
@@ -108,11 +115,29 @@ class WeatherViewModel(
                     return@launch
                 }
 
-                val data = WeatherService.api.getCurrentWeather(city = cityName, apiKey = apiKey).toWeatherData()
+                val response = if (hasCoordinates) {
+                    WeatherService.api.getWeatherByCoordinates(
+                        latitude = latitude!!,
+                        longitude = longitude!!,
+                        apiKey = apiKey
+                    )
+                } else {
+                    WeatherService.api.getCurrentWeather(city = cityName, apiKey = apiKey)
+                }
+                val data = response.toWeatherData()
 
                 getApplication<Application>()
                     .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                    .edit { putString(KEY_LAST_CITY, cityName) }
+                    .edit {
+                        if (hasCoordinates) {
+                            putBoolean(KEY_LAST_QUERY_IS_LOCATION, true)
+                            putString(KEY_LAST_LATITUDE, latitude.toString())
+                            putString(KEY_LAST_LONGITUDE, longitude.toString())
+                        } else {
+                            putBoolean(KEY_LAST_QUERY_IS_LOCATION, false)
+                            putString(KEY_LAST_CITY, cityName)
+                        }
+                    }
 
                 // Nowe dane zastepuja stare dopiero teraz, gdy przyszly (zad. 3.1).
                 _state.update {
@@ -137,7 +162,7 @@ class WeatherViewModel(
      * Liczymy od ostatniej proby, wiec obrot ani powrot z tla nie zeruja licznika.
      */
     private suspend fun autoRefreshLoop() {
-        if (cityName.isBlank()) return
+        if (!hasQuery) return
         while (true) {
             val waitMillis = (lastAttemptMillis + REFRESH_INTERVAL_MILLIS - System.currentTimeMillis())
                 .coerceAtLeast(0)
